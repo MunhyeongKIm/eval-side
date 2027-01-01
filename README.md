@@ -11,9 +11,9 @@ https://eval-side.vercel.app/
 ## Features
 
 - **6 specialized AI evaluators** running in parallel (Tech, Market, UX, Feasibility, Growth, Risk)
-- **Acquisition-aligned scoring weights** — categories are weighted to reflect what buyers and hiring managers value most
-- **Dollar valuation** — maps your total score to a realistic market value range based on comparable transactions
-- **Real-world comparable matching** — surfaces similar projects (e.g., Wordle, Plausible, Buttondown, Cal.com) that reached similar outcomes
+- **Balanced scoring weights** — Tech 20 / Market 20 / UX 15 / Feasibility 15 / Growth 15 / Risk 15, reflecting what buyers and hiring managers value without letting one dimension dominate
+- **Dollar valuation** — maps your total score to a 7-tier value range, interpolated from comparable transactions
+- **Real-world comparable matching** — searches 84 curated cases (e.g., Wordle, Plausible, Buttondown, Cal.com) and returns the 3 closest outcomes
 - **Leaderboard** — compare your project against all previously evaluated projects
 - **GitHub repo analysis** — when a GitHub URL is provided, the system reads the repo structure, README, languages, CI/CD setup, commit history, and open issues to enrich the evaluation
 - **Confidence rating** — high/medium/low confidence based on how much information was available
@@ -23,21 +23,21 @@ https://eval-side.vercel.app/
 
 ## Scoring System
 
-Each evaluator scores its category out of its maximum weight. The weights are intentionally unequal because they reflect how acquirers and investors actually price projects.
+Each evaluator scores its category out of its maximum weight. Technical Quality and Market Fit carry the largest share (20 points each); UX, Feasibility, Growth Potential, and Risk Assessment carry 15 each.
 
 | Category | Max Points | Rationale |
 |---|---|---|
-| Market Fit | 30 | The largest single driver of value — a project solving a real, large problem is worth far more than a technically polished one with no market |
-| Growth Potential | 25 | Revenue model, distribution, and scalability determine long-term upside |
-| Risk Assessment | 15 | High-risk projects are discounted heavily at acquisition; this category penalizes dependency risks, legal exposure, and competitive threats |
-| Technical Quality | 10 | Table stakes — necessary but not sufficient; buyers can hire engineers |
-| User Experience | 10 | UX quality signals whether users will actually adopt and retain |
-| Feasibility | 10 | Realistic scope and timeline estimates reduce execution risk |
+| Technical Quality | 20 | Code quality, architecture, and documentation — necessary but not sufficient; buyers can hire engineers |
+| Market Fit | 20 | Problem definition, differentiation, traction, and market timing — the core drivers of acquisition value |
+| User Experience | 15 | Flow, design system, accessibility, and polish signal whether users will adopt and retain |
+| Feasibility | 15 | Realistic scope, maintainability, and deployment readiness reduce execution risk |
+| Growth Potential | 15 | Revenue model, distribution, community, and retention determine long-term upside |
+| Risk Assessment | 15 | Technical, legal, and competitive risk (higher score = lower risk); high-risk projects are discounted heavily at acquisition |
 | **Total** | **100** | |
 
-### Why Market (30) and Growth (25) are weighted highest
+### Why the weights are 20 / 20 / 15 / 15 / 15 / 15
 
-In real acquisition markets (Acquire.com, Flippa, strategic buys), value is almost entirely determined by whether the project addresses a meaningful problem and whether it can grow. A CRUD app with beautiful UI but no user demand sells for almost nothing. A scrappy app with strong organic traction sells for multiples of revenue. These weights encode that reality.
+In real acquisition and hiring markets, no single dimension decides value. A CRUD app with a beautiful UI and no user demand sells for almost nothing — but so does a strong market thesis with no working product, and buyers discount dependency, legal, and competitive risk heavily. The rubric therefore gives Technical Quality and Market Fit the largest share (20 each) and keeps the other four at 15 each, so a project has to be strong across the board to score high.
 
 ### Verdicts
 
@@ -48,43 +48,55 @@ In real acquisition markets (Acquire.com, Flippa, strategic buys), value is almo
 | 35 – 54 | NEEDS WORK |
 | 0 – 34 | FAIL |
 
-> **Floor rule**: If any single category scores below 25% of its maximum, the verdict cannot be PASS regardless of the total score.
+> **Floor rule**: If any single category scores below 25% of its maximum, the verdict cannot be PASS regardless of the total score (a PASS is downgraded to CONDITIONAL PASS).
+
+### Cross-category consistency checks
+
+Applied after the six categories are scored and before the total is computed:
+
+- Tech < 30% and Feasibility > 70% → Feasibility is capped at 50% of its maximum
+- Market < 30% and Growth > 70% → Growth is capped at 50% of its maximum
+- Risk < 30% and the other five average > 70% → 10% of the maximum is deducted from the highest-scoring category
 
 ### Grades per category
 
-Each category receives a letter grade: A (≥90%), B (≥75%), C (≥60%), D (≥40%), F (<40%).
+Each category receives a letter grade: A (≥90%), B (≥75%), C (≥60%), D (≥40%), F (<40%). Grades are recomputed after any consistency adjustment.
 
 ---
 
 ## Valuation Tiers
 
-Dollar value is interpolated within the matched tier based on the exact score.
+Dollar value is interpolated linearly within the matched tier based on the exact score: `value = round(valueMin + t × (valueMax − valueMin))`, where `t = (score − scoreMin) / (scoreMax − scoreMin)`.
 
 | Tier | Score Range | Value Range | Description |
 |---|---|---|---|
-| Learning Project | 0 – 10 | $0 – $500 | Personal learning, no market value |
-| Portfolio Starter | 11 – 25 | $500 – $3,000 | Junior portfolio, ~$2-5K salary premium |
-| Hiring Signal | 26 – 35 | $3,000 – $10,000 | Flippa small-scale deal, ~$5-10K salary premium |
-| Early Product | 36 – 54 | $10,000 – $40,000 | Acquire.com lower tier, early traction |
-| Growth Project | 55 – 74 | $40,000 – $150,000 | Acquire.com mid-tier, revenue-generating stage |
-| Acquisition Target | 75 – 89 | $150,000 – $500,000 | Acquire.com upper tier, acqui-hire range |
-| Viral / Exit-Ready | 90 – 100 | $500,000 – $2,000,000 | Strategic acquisition (e.g., Wordle → NYT) |
+| Learning Project | 0 – 15 | $0 | Personal learning exercise with no market value yet |
+| Portfolio Piece | 16 – 30 | $0 – $2,000 | Demonstrates skills, may boost hiring prospects by $2–5K salary |
+| Side Hustle | 31 – 45 | $2,000 – $10,000 | Small Flippa-tier asset, potential micro-revenue stream |
+| Early Product | 46 – 60 | $10,000 – $50,000 | Real users, early revenue signals, Acquire.com lower tier |
+| Growth Stage | 61 – 75 | $50,000 – $150,000 | Proven traction, recurring revenue, Acquire.com mid-tier |
+| Acquisition Target | 76 – 90 | $150,000 – $500,000 | Strong product-market fit, scalable revenue, acqui-hire potential |
+| Breakout / Exit-Ready | 91 – 100 | $500,000 – $2,000,000 | Exceptional traction, strategic value, venture-scale potential |
+
+The dollar figure is an estimate derived from the score — not an appraisal or an offer.
 
 ---
 
 ## Comparable Projects Database
 
-The system matches your project against a curated set of real outcomes:
+The system matches your project against 84 curated real outcomes, each tagged with a score band, deal type, tags, and tech stack:
 
-- **Score 90-100**: Wordle ($1-5M to NYT), I Done This (~$1M on Acquire.com)
-- **Score 75-89**: Plausible Analytics ($1M+ ARR), Buttondown ($500K+/yr), Carrd ($1M+ ARR)
-- **Score 55-74**: Typebot, Cal.com (early), Dub.co (early)
-- **Score 36-54**: Umami Analytics, Flippa median SaaS ($10-40K)
-- **Score 26-35**: RealWorld (gothinkster), HN clone (hiring portfolio)
-- **Score 11-25**: Personal blog/portfolio, Hackathon MVP
-- **Score 0-10**: TODO MVC clone, tutorial follow-along
+| Score band | Cases | Examples |
+|---|---|---|
+| 90 – 100 | 10 | Wordle ($1–5M to NYT), I Done This (~$1M on Acquire.com), Mailbox (~$100M to Dropbox), Superhuman |
+| 75 – 89 | 12 | Plausible Analytics ($1M+ ARR), Buttondown ($500K+/yr), Carrd ($1M+ ARR), Nomad List |
+| 55 – 74 | 14 | Typebot, Cal.com (early), Dub.co (early), Excalidraw |
+| 36 – 54 | 14 | Umami Analytics, Flippa Average SaaS ($10–40K), PocketBase, Documenso |
+| 26 – 35 | 12 | RealWorld (gothinkster), Hacker News Clone, URL Shortener (Full-Stack) |
+| 11 – 25 | 12 | Personal Blog (Gatsby/Next), Hackathon MVP, Portfolio Website (Personal) |
+| 0 – 10 | 10 | TODO MVC Clone, Tutorial Follow-Along, Calculator App |
 
-Tag-based matching is applied when available so that, for example, a B2B SaaS project surfaces B2B comparables before generic ones.
+**How matching works:** candidates are the cases whose score band falls within ±15 points of your total score. They are ranked by `0.3 × score proximity + 0.3 × tag overlap + 0.2 × deal-type match + 0.2 × tech-stack overlap`, and the top 3 are shown. Tag-based matching means, for example, a B2B SaaS project surfaces B2B comparables before generic ones.
 
 ---
 
@@ -216,10 +228,10 @@ User Input
          ▼
   [6 Parallel AI Evaluations]
   ┌──────────────┬────────────────┬─────────────┐
-  │ Tech (10pts) │ Market (30pts) │  UX (10pts) │
+  │ Tech (20pts) │ Market (20pts) │  UX (15pts) │
   └──────────────┴────────────────┴─────────────┘
   ┌──────────────────┬──────────────┬────────────┐
-  │ Feasibility(10pt)│ Growth(25pt) │ Risk(15pt) │
+  │ Feasibility(15pt)│ Growth(15pt) │ Risk(15pt) │
   └──────────────────┴──────────────┴────────────┘
          │
          ▼
@@ -265,4 +277,8 @@ Pull requests are welcome. For major changes, please open an issue first to disc
 
 ## License
 
-This project is private. See `package.json` for details.
+MIT — see [LICENSE](LICENSE). (`package.json` sets `private: true` only to prevent an accidental npm publish; the source is MIT-licensed.)
+
+---
+
+*Running evaluations inside your own Claude Code session? The same rubric is packaged as a drop-in skill: [EvalSide Skill](https://payhip.com/b/Hpmr0).*
