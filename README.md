@@ -13,7 +13,7 @@ https://eval-side.vercel.app/
 - **6 specialized AI evaluators** running in parallel (Tech, Market, UX, Feasibility, Growth, Risk)
 - **Balanced scoring weights** — Tech 20 / Market 20 / UX 15 / Feasibility 15 / Growth 15 / Risk 15, reflecting what buyers and hiring managers value without letting one dimension dominate
 - **Dollar valuation** — maps your total score to a 7-tier value range, interpolated from comparable transactions
-- **Real-world comparable matching** — searches 84 curated cases (e.g., Wordle, Plausible, Buttondown, Cal.com) and returns the 3 closest outcomes
+- **Real-world comparable matching** — searches 84 curated comparables (e.g., Wordle, Plausible, Buttondown, Cal.com) and returns the 3 closest outcomes
 - **Leaderboard** — compare your project against all previously evaluated projects
 - **GitHub repo analysis** — when a GitHub URL is provided, the system reads the repo structure, README, languages, CI/CD setup, commit history, and open issues to enrich the evaluation
 - **Confidence rating** — high/medium/low confidence based on how much information was available
@@ -84,7 +84,7 @@ The dollar figure is an estimate derived from the score — not an appraisal or 
 
 ## Comparable Projects Database
 
-The system matches your project against 84 curated real outcomes, each tagged with a score band, deal type, tags, and tech stack:
+The system matches your project against 84 curated comparables — named real products in the upper bands and common project archetypes in the lower bands — each tagged with a score band, deal type, tags, and tech stack:
 
 | Score band | Cases | Examples |
 |---|---|---|
